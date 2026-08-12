@@ -7,17 +7,18 @@ namespace CollegeERP.Application.DTOs.Student
 {
     public class CreateStudentRequest
     {
-       
-            [Required]
-            [StringLength(20)]
-            public string EnrollmentNo { get; set; } = null!;
 
-            [Required]
-            public int CourseId { get; set; }
+        [Required]
+        [StringLength(20)]
+        public string EnrollmentNo { get; set; } = null!;
 
-            [Required]
-            public int UserId { get; set; }
-        
+        [Required]
+        public int CourseId { get; set; }
+
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = null!;
+
 
     }
 

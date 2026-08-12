@@ -15,6 +15,6 @@ namespace CollegeERP.Application.Interfaces.Repositories
 
         Task<Student> UpdateAsync(Student student);
 
-        Task<bool> DeleteAsync(int studentId);
+
     }
 }

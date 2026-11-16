@@ -7,13 +7,13 @@ namespace CollegeERP.Application.Interfaces.Repositories
 {
     public interface IStudentRepository
     {
-        Task<Student> CreateAsync(Student student);
+        Task<Student> CreateAsync(Student student,User user, StudentProfile studentProfile);
 
         Task<Student?> GetByIdAsync(int studentId);
 
         Task<IEnumerable<Student>> GetAllAsync();
 
-        Task<Student> UpdateAsync(Student student);
+        Task UpdateAsync();
 
 
     }

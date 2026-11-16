@@ -1,4 +1,5 @@
-﻿using CollegeERP.Domain.Data.Entities;
+﻿using CollegeERP.Application.Interfaces.Repositories;
+using CollegeERP.Domain.Data.Entities;
 using CollegeERP.Infrastructure.Data.Context;
 using CollegeERP.Infrastructure.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ using System.Text;
 
 namespace CollegeERP.Infrastructure.Repositories
 {
-    public class StudentProfileRepository
+    public class StudentProfileRepository:IStudentProfileRepository
     {
         private readonly CollegeERPDbContext _context;
         public StudentProfileRepository(CollegeERPDbContext context)

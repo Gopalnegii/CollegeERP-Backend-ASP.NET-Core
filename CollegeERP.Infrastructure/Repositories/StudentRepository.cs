@@ -18,9 +18,11 @@ namespace CollegeERP.Infrastructure.Repositories
             _context = context;
         }
 
-        public async Task<Student> CreateAsync(Student student)
+        public async Task<Student> CreateAsync(Student student, User user, StudentProfile studentProfile)
         {
+            await _context.Users.AddAsync(user);
             await _context.Students.AddAsync(student);
+            await _context.StudentProfiles.AddAsync(studentProfile);
             try
             {
             await _context.SaveChangesAsync();
@@ -34,27 +36,18 @@ namespace CollegeERP.Infrastructure.Repositories
 
         public async Task<Student?> GetByIdAsync(int studentId)
         {
-            return await _context.Students.FirstOrDefaultAsync(s => s.StudentId == studentId);
+            return await _context.Students.FirstOrDefaultAsync(s => s.StudentId == studentId && s.Status==1);
         }
 
         public async Task<IEnumerable<Student>> GetAllAsync()
         {
-            return await _context.Students.ToListAsync();
+            return await _context.Students.Where(s => s.Status == 1).ToListAsync();
         }
 
-        public async Task<Student> UpdateAsync(Student student)
+        public async Task UpdateAsync()
         {
-            _context.Students.Update(student);
-            try
-            {
             await _context.SaveChangesAsync();
-            }
-            catch(DbUpdateException ex) when (DbExceptionHelper.IsForeignKeyViolation(ex))
-            {
-                throw new InvalidOperationException("cant delete a student if user still exists.", ex);
-            }
-
-            return student;
+            
         }
 
        

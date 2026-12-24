@@ -11,11 +11,13 @@ namespace CollegeERP.Application.Services
     public class UserService : IUserService
     {
         private readonly IUserRepository _repository;
+        private readonly IPasswordHashingService _passwordHashingService;
         private readonly IPasswordHasher<User> _passwordHasher;
-        public UserService(IUserRepository userRepository,IPasswordHasher<User> passwordHasher)
+        public UserService(IUserRepository userRepository,IPasswordHasher<User> passwordHasher, IPasswordHashingService passwordHashingService )
         {
             _repository = userRepository;
             _passwordHasher = passwordHasher;
+            _passwordHashingService = passwordHashingService;
         }
         public async Task<IEnumerable<UserResponse>> GetAllAsync()
         {
@@ -49,7 +51,7 @@ namespace CollegeERP.Application.Services
                 Email = userInput.Email,
                 RoleId = userInput.RoleId
             };
-            user.PasswordHash = _passwordHasher.HashPassword(user, userInput.Password);
+            user.PasswordHash = _passwordHashingService.HashPassword(user, userInput.Password);
              await _repository.AddAsync(user);
             return new UserResponse
             {
@@ -93,8 +95,8 @@ namespace CollegeERP.Application.Services
             {
                 throw new KeyNotFoundException($"User with id {id} not found.");
             }
-            var verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, passwards.CurrentPassword);
-            if (verificationResult == PasswordVerificationResult.Failed)
+            var verificationResult = _passwordHashingService.VerifyPassword(user, user.PasswordHash, passwards.CurrentPassword);
+            if (verificationResult == false )
             {
                 throw new UnauthorizedAccessException("Current password is incorrect.");
             }

@@ -12,13 +12,17 @@ namespace CollegeERP.Application.Services
     public class AuthService : IAuthService
     {
         private readonly IUserRepository _userRepository;
-        private readonly IPasswordHasher<User> _passwordHasher;
+        //private readonly IPasswordHasher<User> _passwordHasher;
+        private readonly IPasswordHashingService _passwordHashingService;
         private readonly IJwtService _jwtService;
-        public AuthService(IUserRepository userRepository, IPasswordHasher<User> passwordHasher, IJwtService jwtService)
+        public AuthService(
+     IUserRepository userRepository,
+     IPasswordHashingService passwordHashingService,
+     IJwtService jwtService)
         {
             _jwtService = jwtService;
             _userRepository = userRepository;
-            _passwordHasher = passwordHasher;
+            _passwordHashingService = passwordHashingService;
         }
         public async Task<LoginResponse> LoginAsync(LoginRequest request)
         {
@@ -27,12 +31,12 @@ namespace CollegeERP.Application.Services
             if (user == null)
                 throw new UnauthorizedAccessException("Invalid email or password.");
 
-            var result = _passwordHasher.VerifyHashedPassword(
-                user,
-                user.PasswordHash,
-                request.Password);
+            var isValid = _passwordHashingService.VerifyPassword(
+     user,
+     user.PasswordHash,
+     request.Password);
 
-            if (result == PasswordVerificationResult.Failed)
+            if (!isValid)
                 throw new UnauthorizedAccessException("Invalid email or password.");
 
             var token = _jwtService.GenerateToken(user);

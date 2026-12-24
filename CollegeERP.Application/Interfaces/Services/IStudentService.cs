@@ -9,7 +9,9 @@ namespace CollegeERP.Application.Interfaces.Services
     {
         Task<GetStudentResponse> CreateAsync(CreateStudentRequest request);
 
-        Task<GetStudentResponse?> GetByIdAsync(int studentId);
+        Task<GetStudentResponse> GetByIdAsync(int studentId);
+
+        Task<GetStudentResponse> GetByUserIdAsync(int userId);
 
         Task<IEnumerable<GetStudentResponse>> GetAllAsync();
 

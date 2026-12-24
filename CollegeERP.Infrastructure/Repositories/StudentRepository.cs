@@ -13,6 +13,7 @@ namespace CollegeERP.Infrastructure.Repositories
     public class StudentRepository : IStudentRepository
     {
         private readonly CollegeERPDbContext _context;
+
         public StudentRepository(CollegeERPDbContext context)
         {
             _context = context;
@@ -25,31 +26,50 @@ namespace CollegeERP.Infrastructure.Repositories
             await _context.StudentProfiles.AddAsync(studentProfile);
             try
             {
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
             }
             catch (DbUpdateException ex) when (DbExceptionHelper.IsUniqueConstraintViolation(ex))
             {
-                throw new AlreadyExistsException($"A student with the enrollment number {student.EnrollmentNo} already exists.");
+                throw new AlreadyExistsException($"A student with enrollment number '{student.EnrollmentNo}' or email '{user.Email}' already exists.");
             }
             return student;
         }
 
         public async Task<Student?> GetByIdAsync(int studentId)
         {
-            return await _context.Students.FirstOrDefaultAsync(s => s.StudentId == studentId && s.Status==1);
+            return await _context.Students
+                .Include(s => s.User)
+                .Include(s => s.StudentProfile)
+                .FirstOrDefaultAsync(s => s.StudentId == studentId && s.Status != 0);
+        }
+
+        public async Task<Student?> GetByUserIdAsync(int userId)
+        {
+            return await _context.Students
+                .Include(s => s.User)
+                .Include(s => s.StudentProfile)
+                .FirstOrDefaultAsync(s => s.UserId == userId && s.Status != 0);
         }
 
         public async Task<IEnumerable<Student>> GetAllAsync()
         {
-            return await _context.Students.Where(s => s.Status == 1).ToListAsync();
+            return await _context.Students
+                .Include(s => s.User)
+                .Include(s => s.StudentProfile)
+                .Where(s => s.Status != 0)
+                .ToListAsync();
         }
 
         public async Task UpdateAsync()
         {
-            await _context.SaveChangesAsync();
-            
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (DbExceptionHelper.IsUniqueConstraintViolation(ex))
+            {
+                throw new AlreadyExistsException("A user with this email or enrollment number already exists.");
+            }
         }
-
-       
     }
 }

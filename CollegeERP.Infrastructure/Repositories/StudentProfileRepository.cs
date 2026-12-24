@@ -17,27 +17,12 @@ namespace CollegeERP.Infrastructure.Repositories
             _context = context;
         }
 
-        public async Task<StudentProfile> CreateAsync(StudentProfile studentProfile)
-        {
-            await _context.StudentProfiles.AddAsync(studentProfile);
-            await _context.SaveChangesAsync();
-            return studentProfile;
-        }
+        
 
         public async Task<StudentProfile?> GetByIdAsync(int studentId)
         {
-            return await _context.StudentProfiles.FirstOrDefaultAsync(sp => sp.StudentId == studentId);
+            return await _context.StudentProfiles.FirstOrDefaultAsync(sp => sp.StudentId == studentId && sp.Status==1);
         }
 
-        public async Task<StudentProfile> UpdateAsync(StudentProfile studentProfile)
-        {
-            _context.StudentProfiles.Update(studentProfile);
-            
-            
-            await _context.SaveChangesAsync();
-            
-           
-            return studentProfile;
-        }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using CollegeERP.Domain.Data.Entities;
+using CollegeERP.Domain.Exceptions;
 using CollegeERP.Application.DTOs.Courses;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Application.Interfaces.Services;
@@ -8,9 +9,20 @@ namespace CollegeERP.Application.Services
     public class CourseService : ICourseService
     {
         private readonly ICourseRepository _courseRepository;
-        public CourseService(ICourseRepository courseRepository) 
+        private readonly IDepartmentRepository _departmentRepository;
+        private readonly IStudentRepository _studentRepository;
+        private readonly ISemesterRepository _semesterRepository;
+
+        public CourseService(
+            ICourseRepository courseRepository,
+            IDepartmentRepository departmentRepository,
+            IStudentRepository studentRepository,
+            ISemesterRepository semesterRepository)
         {
             _courseRepository = courseRepository;
+            _departmentRepository = departmentRepository;
+            _studentRepository = studentRepository;
+            _semesterRepository = semesterRepository;
         }
         public async Task<GetCourseResponse> GetCourseAsync(int id)
         {
@@ -44,6 +56,14 @@ namespace CollegeERP.Application.Services
             {
                 throw new KeyNotFoundException("Course not Found");
             }
+            if (await _studentRepository.AnyActiveByCourseAsync(id))
+            {
+                throw new ConflictException("Cannot delete course because active students are enrolled in it.");
+            }
+            if ((await _semesterRepository.GetByCourseIdAsync(id)).Any())
+            {
+                throw new ConflictException("Cannot delete course because active semesters exist for it.");
+            }
             course.Status = 0;
             await _courseRepository.UpdateCourseAsync(course);
         }
@@ -54,6 +74,16 @@ namespace CollegeERP.Application.Services
             if (course == null)
             {
                 throw new KeyNotFoundException("Course not found.");
+            }
+            var department = await _departmentRepository.GetDepartmentByIdAsync(request.DepartmentId);
+            if (department == null)
+            {
+                throw new KeyNotFoundException("Department not found.");
+            }
+            var activeSemesters = await _semesterRepository.GetByCourseIdAsync(id);
+            if (activeSemesters.Any(s => s.SemesterNo > request.TotalSemesters))
+            {
+                throw new ConflictException("TotalSemesters cannot be less than an existing active semester number.");
             }
             course.TotalSemesters = request.TotalSemesters;
             course.CourseName = request.CourseName;
@@ -69,6 +99,11 @@ namespace CollegeERP.Application.Services
         }
         public async Task<GetCourseResponse> CreateCourseAsync(CreateCourseRequest request)
         {
+            var department = await _departmentRepository.GetDepartmentByIdAsync(request.DepartmentId);
+            if (department == null)
+            {
+                throw new KeyNotFoundException("Department not found.");
+            }
             var serviceRequest = new Course
             {
                 TotalSemesters= request.TotalSemesters,

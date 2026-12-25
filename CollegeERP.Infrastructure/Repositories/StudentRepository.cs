@@ -60,6 +60,11 @@ namespace CollegeERP.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<bool> AnyActiveByCourseAsync(int courseId)
+        {
+            return await _context.Students.AnyAsync(s => s.CourseId == courseId && s.Status != 0);
+        }
+
         public async Task UpdateAsync()
         {
             try

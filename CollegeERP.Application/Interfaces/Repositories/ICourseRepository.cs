@@ -8,5 +8,6 @@ namespace CollegeERP.Application.Interfaces.Repositories
         Task<IEnumerable<Course>> GetAllCourseAsync();
         Task<Course> CreateCourseAsync(Course course);
         Task UpdateCourseAsync(Course course);
+        Task<bool> AnyActiveByDepartmentAsync(int departmentId);
     }
 }

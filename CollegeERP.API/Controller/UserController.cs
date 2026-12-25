@@ -57,22 +57,23 @@ namespace CollegeERP.API.Controller
             return Ok(updatedUser);
         }
         [HttpPut("me")]
-        public async Task<IActionResult> Update([FromBody] UpdateUserRequest userInput)
+        public async Task<IActionResult> Update([FromBody] UpdateMyProfileRequest userInput)
         {
-            var userid=User.FindFirst(ClaimTypes.NameIdentifier);
-            if(userid==null)
+            var userid = User.FindFirst(ClaimTypes.NameIdentifier);
+            if (userid == null || !int.TryParse(userid.Value, out var id))
             {
                 throw new UnauthorizedAccessException("Invalid Token");
             }
-           var id = int.Parse(userid.Value);
-            var updatedUser = await _service.UpdateAsync(id, userInput);
+            var updatedUser = await _service.UpdateMyProfileAsync(id, userInput);
             return Ok(updatedUser);
         }
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            await _service.DeleteAsync(id);
+            var claimId = User.FindFirst(ClaimTypes.NameIdentifier);
+            int? currentAdminId = claimId != null && int.TryParse(claimId.Value, out var parsedId) ? parsedId : null;
+            await _service.DeleteAsync(id, currentAdminId);
             return NoContent();
         }
         [HttpPut("ChangePassword")]

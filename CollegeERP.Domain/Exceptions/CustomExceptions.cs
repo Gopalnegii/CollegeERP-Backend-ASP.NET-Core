@@ -15,6 +15,12 @@ namespace CollegeERP.Domain.Exceptions
         public AlreadyExistsException(string message) : base(message) { }
     }
 
+    // The request conflicts with the current state (e.g. deleting a record that is still in use).
+    public class ConflictException : DomainException
+    {
+        public ConflictException(string message) : base(message) { }
+    }
+
     public class ValidationException : DomainException
     {
         public IDictionary<string, string[]> Errors { get; }

@@ -10,9 +10,11 @@ using CollegeERP.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Threading.RateLimiting;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,9 +29,26 @@ builder.Services.AddOpenApi();
 
 // Add services to the container.
 
-builder.Services.AddDbContext<CollegeERPDbContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("CollegeERP")));
+// Fail fast with a clear message when required configuration is missing (e.g. Production without secrets).
+var connectionString = builder.Configuration.GetConnectionString("CollegeERP");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("Connection string 'CollegeERP' is not configured. Set it via user-secrets or the ConnectionStrings__CollegeERP environment variable.");
+}
+builder.Services.AddDbContext<CollegeERPDbContext>(options => options.UseSqlServer(connectionString));
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
-var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
+var jwtOptions = jwtSettings.Get<JwtOptions>();
+if (jwtOptions is null
+    || string.IsNullOrWhiteSpace(jwtOptions.Key)
+    || Encoding.UTF8.GetByteCount(jwtOptions.Key) < 32
+    || string.IsNullOrWhiteSpace(jwtOptions.Issuer)
+    || string.IsNullOrWhiteSpace(jwtOptions.Audience)
+    || jwtOptions.ExpiresInMinutes <= 0)
+{
+    throw new InvalidOperationException("JWT configuration is missing or invalid. Configure Jwt:Key (at least 32 bytes), Jwt:Issuer, Jwt:Audience and Jwt:ExpiresInMinutes via user-secrets or environment variables (e.g. Jwt__Key).");
+}
+var key = Encoding.UTF8.GetBytes(jwtOptions.Key);
 
 
 //Dependency Injection
@@ -37,6 +56,8 @@ builder.Services.AddScoped<IDepartmentRepository, DepartmentRepository>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<ICourseRepository, CourseRepository>();
 builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();
+builder.Services.AddScoped<ISemesterService, SemesterService>();
 builder.Services.AddScoped<IStudentProfileRepository, StudentProfileRepository>();
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IStudentService, StudentService>();
@@ -74,13 +95,28 @@ builder.Services
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
 
-            ValidIssuer = jwtSettings["Issuer"],
-            ValidAudience = jwtSettings["Audience"],
+            ValidIssuer = jwtOptions.Issuer,
+            ValidAudience = jwtOptions.Audience,
             IssuerSigningKey = new SymmetricSecurityKey(key),
 
             ClockSkew = TimeSpan.Zero
         };
     });
+
+// Brute-force protection: max 5 login attempts per minute per client IP.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+});
 
 
 var app = builder.Build();
@@ -93,6 +129,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseRateLimiter();
 app.UseAuthentication();
 
 app.UseAuthorization();

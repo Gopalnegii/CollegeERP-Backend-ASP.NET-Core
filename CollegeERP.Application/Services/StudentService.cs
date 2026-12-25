@@ -1,6 +1,7 @@
 ﻿using CollegeERP.Application.DTOs.Student;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Application.Interfaces.Services;
+using CollegeERP.Domain.Constants;
 using CollegeERP.Domain.Data.Entities;
 using CollegeERP.Domain.Exceptions;
 using System;
@@ -15,18 +16,20 @@ namespace CollegeERP.Application.Services
         private readonly IStudentRepository _studentRepository;
         private readonly IUserRepository _userRepository;
         private readonly ICourseRepository _courseRepository;
+        private readonly IRoleRepository _roleRepository;
         private readonly IPasswordHashingService _passwordHashingService;
-        private const int StudentRoleId = 5;
 
         public StudentService(
             IStudentRepository studentRepository,
             IUserRepository userRepository,
             ICourseRepository courseRepository,
+            IRoleRepository roleRepository,
             IPasswordHashingService passwordHashingService)
         {
             _studentRepository = studentRepository;
             _userRepository = userRepository;
             _courseRepository = courseRepository;
+            _roleRepository = roleRepository;
             _passwordHashingService = passwordHashingService;
         }
 
@@ -44,10 +47,16 @@ namespace CollegeERP.Application.Services
                 throw new KeyNotFoundException("Course not found.");
             }
 
+            var studentRole = await _roleRepository.GetByNameAsync(RoleNames.Student);
+            if (studentRole == null)
+            {
+                throw new InvalidOperationException("Student role is not configured.");
+            }
+
             var user = new User
             {
                 Email = request.Email,
-                RoleId = StudentRoleId,
+                RoleId = studentRole.RoleId,
                 Status = 1
             };
             user.PasswordHash = _passwordHashingService.HashPassword(user, request.Password);

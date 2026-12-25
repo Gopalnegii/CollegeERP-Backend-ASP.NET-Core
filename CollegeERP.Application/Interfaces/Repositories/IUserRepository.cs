@@ -12,5 +12,6 @@ namespace CollegeERP.Application.Interfaces.Repositories
         Task<User> AddAsync(User user);
         Task UpdateAsync(User user);
         Task<User?> GetByEmailAsync(string email);
+        Task<int> CountActiveByRoleAsync(int roleId);
     }
 }

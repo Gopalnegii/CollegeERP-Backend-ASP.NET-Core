@@ -1,4 +1,6 @@
-﻿using CollegeERP.Domain.Data.Entities;
+﻿using CollegeERP.Domain.Constants;
+using CollegeERP.Domain.Data.Entities;
+using CollegeERP.Domain.Exceptions;
 using CollegeERP.Application.DTOs.Role;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Application.Interfaces.Services;
@@ -11,9 +13,11 @@ namespace CollegeERP.Application.Services
     public class RoleService : IRoleService
     {
         private readonly IRoleRepository _roleRepository;
-        public RoleService(IRoleRepository roleRepository)
+        private readonly IUserRepository _userRepository;
+        public RoleService(IRoleRepository roleRepository, IUserRepository userRepository)
         {
             _roleRepository = roleRepository;
+            _userRepository = userRepository;
         }
         public async Task<IEnumerable<RoleResponse>> GetAllAsync()
         {
@@ -57,9 +61,13 @@ namespace CollegeERP.Application.Services
         public async Task<RoleResponse> UpdateAsync(int id , RoleUpdateRequest roleUpdateRequest)
         {
             var existingRole = await _roleRepository.GetByIdAsync(id);
-            if(existingRole == null)
+            if (existingRole == null)
             {
                 throw new KeyNotFoundException("Role not found.");
+            }
+            if (RoleNames.IsSystemRole(existingRole.RoleName))
+            {
+                throw new ConflictException($"System role '{existingRole.RoleName}' cannot be renamed.");
             }
             existingRole.RoleName = roleUpdateRequest.RoleName;
              await _roleRepository.UpdateAsync(existingRole);
@@ -72,6 +80,14 @@ namespace CollegeERP.Application.Services
             if (existingRole == null)
             {
                 throw new KeyNotFoundException("Role not found.");
+            }
+            if (RoleNames.IsSystemRole(existingRole.RoleName))
+            {
+                throw new ConflictException($"System role '{existingRole.RoleName}' cannot be deleted.");
+            }
+            if (await _userRepository.CountActiveByRoleAsync(id) > 0)
+            {
+                throw new ConflictException($"Cannot delete role '{existingRole.RoleName}' because active users are assigned to it.");
             }
             existingRole.Status = 0; // Soft delete by setting status to 0
             await _roleRepository.UpdateAsync(existingRole);

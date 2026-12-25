@@ -1,6 +1,7 @@
 using CollegeERP.Application.DTOs.Faculty;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Application.Interfaces.Services;
+using CollegeERP.Domain.Constants;
 using CollegeERP.Domain.Data.Entities;
 using CollegeERP.Domain.Exceptions;
 using System;
@@ -15,18 +16,20 @@ namespace CollegeERP.Application.Services
         private readonly IFacultyRepository _facultyRepository;
         private readonly IUserRepository _userRepository;
         private readonly IDepartmentRepository _departmentRepository;
+        private readonly IRoleRepository _roleRepository;
         private readonly IPasswordHashingService _passwordHashingService;
-        private const int FacultyRoleId = 1;
 
         public FacultyService(
             IFacultyRepository facultyRepository,
             IUserRepository userRepository,
             IDepartmentRepository departmentRepository,
+            IRoleRepository roleRepository,
             IPasswordHashingService passwordHashingService)
         {
             _facultyRepository = facultyRepository;
             _userRepository = userRepository;
             _departmentRepository = departmentRepository;
+            _roleRepository = roleRepository;
             _passwordHashingService = passwordHashingService;
         }
 
@@ -44,10 +47,16 @@ namespace CollegeERP.Application.Services
                 throw new KeyNotFoundException("Department not found.");
             }
 
+            var facultyRole = await _roleRepository.GetByNameAsync(RoleNames.Faculty);
+            if (facultyRole == null)
+            {
+                throw new InvalidOperationException("Faculty role is not configured.");
+            }
+
             var user = new User
             {
                 Email = request.Email,
-                RoleId = FacultyRoleId,
+                RoleId = facultyRole.RoleId,
                 Status = 1
             };
             user.PasswordHash = _passwordHashingService.HashPassword(user, request.Password);

@@ -57,6 +57,11 @@ namespace CollegeERP.Infrastructure.Repositories
                 .ToListAsync();
         }
 
+        public async Task<bool> AnyActiveByDepartmentAsync(int departmentId)
+        {
+            return await _context.Faculties.AnyAsync(f => f.DepartmentId == departmentId && f.Status != 0);
+        }
+
         public async Task UpdateAsync()
         {
             try

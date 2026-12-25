@@ -18,4 +18,6 @@ public partial class Course
     public virtual Department Department { get; set; } = null!;
 
     public virtual ICollection<Student> Students { get; set; } = new List<Student>();
+
+    public virtual ICollection<Semester> Semesters { get; set; } = new List<Semester>();
 }

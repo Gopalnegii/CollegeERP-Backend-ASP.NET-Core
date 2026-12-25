@@ -1,4 +1,5 @@
 ﻿using CollegeERP.Domain.Data.Entities;
+using CollegeERP.Domain.Exceptions;
 using CollegeERP.Application.DTOs.Department;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Application.Interfaces.Services;
@@ -8,9 +9,16 @@ namespace CollegeERP.Application.Services
     public class DepartmentService : IDepartmentService
     {
        private readonly IDepartmentRepository _departmentRepository;
-        public DepartmentService(IDepartmentRepository departmentRepository) 
+        private readonly ICourseRepository _courseRepository;
+        private readonly IFacultyRepository _facultyRepository;
+        public DepartmentService(
+            IDepartmentRepository departmentRepository,
+            ICourseRepository courseRepository,
+            IFacultyRepository facultyRepository) 
         {
             _departmentRepository = departmentRepository;
+            _courseRepository = courseRepository;
+            _facultyRepository = facultyRepository;
         }
         public async Task<IEnumerable<DepartmentResponse>> GetAllDepartmentsAsync()
         {
@@ -59,6 +67,14 @@ namespace CollegeERP.Application.Services
             if(department == null)
             {
                 throw new KeyNotFoundException("Department not found");
+            }
+            if (await _courseRepository.AnyActiveByDepartmentAsync(id))
+            {
+                throw new ConflictException("Cannot delete department because active courses belong to it.");
+            }
+            if (await _facultyRepository.AnyActiveByDepartmentAsync(id))
+            {
+                throw new ConflictException("Cannot delete department because active faculty members belong to it.");
             }
             department.Status = 0;
             await _departmentRepository.UpdateDepartmentAsync(department);

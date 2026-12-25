@@ -61,6 +61,7 @@ namespace CollegeERP.API.Middleware
                     message = ex.Message;
                     break;
                 case AlreadyExistsException:
+                case ConflictException:
                     status = HttpStatusCode.Conflict;   // 409
                     message = ex.Message;
                     break;

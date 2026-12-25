@@ -12,7 +12,8 @@ namespace CollegeERP.Application.Interfaces.Services
         Task<UserResponse> GetByIdAsync(int id);
         Task<UserResponse> CreateAsync(CreateUserRequest userInput);
         Task<UserResponse> UpdateAsync(int id, UpdateUserRequest userInput);
-        Task DeleteAsync(int id);
+        Task<UserResponse> UpdateMyProfileAsync(int userId, UpdateMyProfileRequest request);
+        Task DeleteAsync(int id, int? currentAdminUserId = null);
         Task ChangePasswordAsync(int id, ChangePasswordRequest passwards);
     }
 }

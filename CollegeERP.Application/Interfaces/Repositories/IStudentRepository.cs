@@ -15,6 +15,8 @@ namespace CollegeERP.Application.Interfaces.Repositories
 
         Task<IEnumerable<Student>> GetAllAsync();
 
+        Task<bool> AnyActiveByCourseAsync(int courseId);
+
         Task UpdateAsync();
     }
 }

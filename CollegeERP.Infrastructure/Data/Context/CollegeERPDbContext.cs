@@ -25,6 +25,8 @@ public partial class CollegeERPDbContext : DbContext
 
     public virtual DbSet<Role> Roles { get; set; }
 
+    public virtual DbSet<Semester> Semesters { get; set; }
+
     public virtual DbSet<Student> Students { get; set; }
 
     public virtual DbSet<StudentProfile> StudentProfiles { get; set; }
@@ -110,6 +112,22 @@ public partial class CollegeERPDbContext : DbContext
                 .HasMaxLength(30)
                 .IsUnicode(false);
             entity.Property(e => e.Status).HasDefaultValue((byte)1, "DF_Role_Status");
+        });
+
+        modelBuilder.Entity<Semester>(entity =>
+        {
+            entity.HasKey(e => e.SemesterId).HasName("PK__Semester__043301DD8DE9DA75");
+
+            entity.ToTable("Semester");
+
+            entity.HasIndex(e => new { e.CourseId, e.SemesterNo }, "UQ_Course_Semester").IsUnique();
+
+            entity.Property(e => e.Status).HasDefaultValue((byte)1, "DF_Semester_Status");
+
+            entity.HasOne(d => d.Course).WithMany(p => p.Semesters)
+                .HasForeignKey(d => d.CourseId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Semester_Course");
         });
 
         modelBuilder.Entity<Student>(entity =>

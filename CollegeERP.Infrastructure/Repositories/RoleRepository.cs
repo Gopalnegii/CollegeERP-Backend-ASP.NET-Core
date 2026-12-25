@@ -28,6 +28,10 @@ namespace CollegeERP.Infrastructure.Repositories
             var role = await _context.Roles.FirstOrDefaultAsync(r => r.RoleId == id && r.Status != 0);
             return role;
         }
+        public async Task<Role?> GetByNameAsync(string roleName)
+        {
+            return await _context.Roles.FirstOrDefaultAsync(r => r.RoleName == roleName && r.Status != 0);
+        }
         public async Task<Role> CreateAsync(Role roledata)
         {
             _context.Roles.Add(roledata);

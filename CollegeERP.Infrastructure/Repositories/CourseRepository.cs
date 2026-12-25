@@ -1,6 +1,7 @@
 ﻿using CollegeERP.Domain.Data.Entities;
 using CollegeERP.Application.Interfaces.Repositories;
 using CollegeERP.Infrastructure.Data.Context;
+using CollegeERP.Infrastructure.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace CollegeERP.Infrastructure.Repositories
@@ -26,13 +27,31 @@ namespace CollegeERP.Infrastructure.Repositories
         public async Task UpdateCourseAsync(Course course)
         {
             _context.Courses.Update(course);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (DbExceptionHelper.IsForeignKeyViolation(ex))
+            {
+                throw new KeyNotFoundException("Department not found.");
+            }
         }
         public async Task<Course> CreateCourseAsync(Course course)
         {
             _context.Courses.Add(course);
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (DbExceptionHelper.IsForeignKeyViolation(ex))
+            {
+                throw new KeyNotFoundException("Department not found.");
+            }
             return course;
+        }
+        public async Task<bool> AnyActiveByDepartmentAsync(int departmentId)
+        {
+            return await _context.Courses.AnyAsync(c => c.DepartmentId == departmentId && c.Status != 0);
         }
       
     }

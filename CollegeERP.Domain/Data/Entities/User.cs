@@ -18,4 +18,6 @@ public partial class User
     public virtual Role Role { get; set; } = null!;
 
     public virtual Student? Student { get; set; }
+
+    public virtual Faculty? Faculty { get; set; }
 }

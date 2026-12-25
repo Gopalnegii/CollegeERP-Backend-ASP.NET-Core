@@ -21,6 +21,8 @@ public partial class CollegeERPDbContext : DbContext
 
     public virtual DbSet<Department> Departments { get; set; }
 
+    public virtual DbSet<Faculty> Faculties { get; set; }
+
     public virtual DbSet<Role> Roles { get; set; }
 
     public virtual DbSet<Student> Students { get; set; }
@@ -68,6 +70,32 @@ public partial class CollegeERPDbContext : DbContext
                 .HasMaxLength(100)
                 .IsUnicode(false);
             entity.Property(e => e.Status).HasDefaultValue((byte)1, "DF_Department_Status");
+        });
+
+        modelBuilder.Entity<Faculty>(entity =>
+        {
+            entity.HasKey(e => e.FacultyId).HasName("PK__Faculty__306F630E6CE1DF0C");
+
+            entity.ToTable("Faculty");
+
+            entity.HasIndex(e => e.UserId, "UQ__Faculty__1788CC4D6CA895A1").IsUnique();
+
+            entity.HasIndex(e => e.FacultyCode, "UQ__Faculty__5AD1ADEBF686075D").IsUnique();
+
+            entity.Property(e => e.FacultyCode)
+                .HasMaxLength(20)
+                .IsUnicode(false);
+            entity.Property(e => e.Status).HasDefaultValue((byte)1, "DF_Faculty_Status");
+
+            entity.HasOne(d => d.Department).WithMany(p => p.Faculties)
+                .HasForeignKey(d => d.DepartmentId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Faculty_Department");
+
+            entity.HasOne(d => d.User).WithOne(p => p.Faculty)
+                .HasForeignKey<Faculty>(d => d.UserId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Faculty_User");
         });
 
         modelBuilder.Entity<Role>(entity =>
